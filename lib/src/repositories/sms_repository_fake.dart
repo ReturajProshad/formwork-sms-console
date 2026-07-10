@@ -9,7 +9,10 @@ import 'sms_repository.dart';
 class FakeSmsRepository implements SmsRepository {
   final Random _random = Random();
   final List<SmsMessage> _sentMessages = [];
+  final String tenantId;
   int _messageCounter = 0;
+
+  FakeSmsRepository({this.tenantId = ''});
 
   Duration delay = Duration.zero;
   double failureRate = 0.0;
