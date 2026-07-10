@@ -46,3 +46,6 @@ app.*.map.json
 
 # personal planing
 plan/
+
+# FVM Version Cache
+.fvm/
