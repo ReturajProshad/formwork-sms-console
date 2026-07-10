@@ -1,0 +1,166 @@
+import 'dart:math';
+import '../core/money.dart';
+import '../models/bulk_send_request.dart';
+import '../models/cost_breakdown.dart';
+import '../models/send_result.dart';
+import '../models/sms_message.dart';
+import 'sms_repository.dart';
+
+class FakeSmsRepository implements SmsRepository {
+  final Random _random = Random();
+  final List<SmsMessage> _sentMessages = [];
+  int _messageCounter = 0;
+
+  Duration delay = Duration.zero;
+  double failureRate = 0.0;
+  bool simulateRateLimit = false;
+  int retryAfterSeconds = 5;
+  bool simulateUpstreamFailure = false;
+  bool simulateNetworkError = false;
+
+  @override
+  Future<SendResult> sendSms({
+    required String to,
+    required String body,
+    required String referenceId,
+  }) async {
+    await Future.delayed(delay);
+
+    if (simulateNetworkError) {
+      throw NetworkException('Connection timed out');
+    }
+    if (simulateRateLimit) {
+      throw RateLimitException(retryAfterSeconds);
+    }
+    if (simulateUpstreamFailure) {
+      throw UpstreamFailureException();
+    }
+    if (_random.nextDouble() < failureRate) {
+      throw NetworkException('Simulated failure');
+    }
+
+    _messageCounter++;
+    final messageId = 'SM${_messageCounter.toString().padLeft(8, '0')}';
+    final segmentCount = body.length > 160 ? (body.length / 153).ceil() : 1;
+    final costValue = (segmentCount * 0.0079).toStringAsFixed(4);
+
+    final result = SendResult(
+      messageId: messageId,
+      provider: 'TWILIO',
+      status: 'ACCEPTED',
+      segmentCount: segmentCount,
+      cost: Money.fromDecimalString(costValue),
+      currency: 'EUR',
+    );
+
+    final message = SmsMessage(
+      messageId: messageId,
+      recipient: '${to.substring(0, 5)}****${to.substring(to.length - 2)}',
+      status: 'ACCEPTED',
+      segmentCount: segmentCount,
+      cost: Money.fromDecimalString(costValue),
+      sentAt: DateTime.now(),
+    );
+    _sentMessages.insert(0, message);
+
+    return result;
+  }
+
+  @override
+  Future<BulkSendResult> bulkSend({
+    required BulkSendRequest request,
+  }) async {
+    await Future.delayed(delay);
+
+    final results = request.messages.map((msg) {
+      if (_random.nextDouble() < 0.3) {
+        return BulkSendItem(
+          status: 'FAILED',
+          errorCode: 'INVALID_PHONE_NUMBER',
+          errorMessage: 'must be E.164',
+        );
+      }
+      _messageCounter++;
+      return BulkSendItem(
+        messageId: 'SM${_messageCounter.toString().padLeft(8, '0')}',
+        provider: 'TWILIO',
+        status: 'ACCEPTED',
+        segmentCount: 1,
+        cost: Money.fromDecimalString('0.0079'),
+        currency: 'EUR',
+      );
+    }).toList();
+
+    return BulkSendResult(results: results);
+  }
+
+  @override
+  Future<CostBreakdown> getCostBreakdown({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    await Future.delayed(delay);
+
+    if (simulateNetworkError) {
+      throw NetworkException('Connection timed out');
+    }
+    if (simulateUpstreamFailure) {
+      throw UpstreamFailureException();
+    }
+
+    return CostBreakdown(
+      currency: 'EUR',
+      totalCost: Money.fromDecimalString('12.4500'),
+      rows: [
+        CostBreakdownRow(
+          provider: 'TWILIO',
+          totalCost: Money.fromDecimalString('8.2500'),
+          messageCount: 110,
+        ),
+        CostBreakdownRow(
+          provider: 'AWS_SNS',
+          totalCost: Money.fromDecimalString('4.2000'),
+          messageCount: 91,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<PaginatedMessages> getMessages({
+    String? cursor,
+    int limit = 50,
+  }) async {
+    await Future.delayed(delay);
+
+    if (simulateNetworkError) {
+      throw NetworkException('Connection timed out');
+    }
+
+    final startIndex = cursor != null ? int.parse(cursor) : 0;
+    final endIndex = startIndex + limit;
+    final items = _sentMessages.sublist(
+      startIndex,
+      endIndex > _sentMessages.length ? _sentMessages.length : endIndex,
+    );
+
+    final nextCursor = endIndex < _sentMessages.length
+        ? endIndex.toString()
+        : null;
+
+    return PaginatedMessages(
+      items: items,
+      nextCursor: nextCursor,
+    );
+  }
+
+  void reset() {
+    _sentMessages.clear();
+    _messageCounter = 0;
+    delay = Duration.zero;
+    failureRate = 0.0;
+    simulateRateLimit = false;
+    simulateUpstreamFailure = false;
+    simulateNetworkError = false;
+  }
+}

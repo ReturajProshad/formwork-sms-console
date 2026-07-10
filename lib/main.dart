@@ -1,32 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:formwork_sms_console/sms_console.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'src/screens/sms_console_screen.dart';
+import 'src/theme/app_theme.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const ProviderScope(child: SmsConsoleApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SmsConsoleApp extends ConsumerWidget {
+  const SmsConsoleApp({super.key});
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      title: 'SMS Console',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
+      home: const SmsConsoleScreen(),
     );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-  final String title;
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  @override
-  Widget build(BuildContext context) {
-    return SmsConsolePage();
   }
 }
