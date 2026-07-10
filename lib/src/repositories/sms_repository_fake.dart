@@ -17,6 +17,7 @@ class FakeSmsRepository implements SmsRepository {
   int retryAfterSeconds = 5;
   bool simulateUpstreamFailure = false;
   bool simulateNetworkError = false;
+  bool simulateUnauthorized = false;
 
   @override
   Future<SendResult> sendSms({
@@ -28,6 +29,9 @@ class FakeSmsRepository implements SmsRepository {
 
     if (simulateNetworkError) {
       throw NetworkException('Connection timed out');
+    }
+    if (simulateUnauthorized) {
+      throw UnauthorizedException();
     }
     if (simulateRateLimit) {
       throw RateLimitException(retryAfterSeconds);
@@ -72,6 +76,19 @@ class FakeSmsRepository implements SmsRepository {
   }) async {
     await Future.delayed(delay);
 
+    if (simulateNetworkError) {
+      throw NetworkException('Connection timed out');
+    }
+    if (simulateUnauthorized) {
+      throw UnauthorizedException();
+    }
+    if (simulateRateLimit) {
+      throw RateLimitException(retryAfterSeconds);
+    }
+    if (simulateUpstreamFailure) {
+      throw UpstreamFailureException();
+    }
+
     final results = request.messages.map((msg) {
       if (_random.nextDouble() < 0.3) {
         return BulkSendItem(
@@ -103,6 +120,12 @@ class FakeSmsRepository implements SmsRepository {
 
     if (simulateNetworkError) {
       throw NetworkException('Connection timed out');
+    }
+    if (simulateUnauthorized) {
+      throw UnauthorizedException();
+    }
+    if (simulateRateLimit) {
+      throw RateLimitException(retryAfterSeconds);
     }
     if (simulateUpstreamFailure) {
       throw UpstreamFailureException();
@@ -136,6 +159,15 @@ class FakeSmsRepository implements SmsRepository {
     if (simulateNetworkError) {
       throw NetworkException('Connection timed out');
     }
+    if (simulateUnauthorized) {
+      throw UnauthorizedException();
+    }
+    if (simulateRateLimit) {
+      throw RateLimitException(retryAfterSeconds);
+    }
+    if (simulateUpstreamFailure) {
+      throw UpstreamFailureException();
+    }
 
     final startIndex = cursor != null ? int.parse(cursor) : 0;
     final endIndex = startIndex + limit;
@@ -162,5 +194,6 @@ class FakeSmsRepository implements SmsRepository {
     simulateRateLimit = false;
     simulateUpstreamFailure = false;
     simulateNetworkError = false;
+    simulateUnauthorized = false;
   }
 }
