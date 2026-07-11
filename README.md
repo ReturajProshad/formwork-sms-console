@@ -76,11 +76,15 @@ test/
   who dismiss notifications quickly.
 - **Integration test** for the full send → appear-in-history flow.
 
+## Screenshots
+
+| Platform | 360px (mobile) | 1400px (desktop) |
+|---|---|---|
+| Web | ![Web at 360px](screenshots/web-360.PNG) | ![Web at 1400px](screenshots/web-1400%20px.PNG) |
+| Android | ![Android at 360px](screenshots/mobile-360px.PNG) | — |
+
 ## What I deliberately did not do
 
-- **No golden test** — the app uses one theme and the layout is straightforward.
-  A golden test would add maintenance cost for little regression value at this
-  stage. (The assignment requests one; I'd add it if the UI grew more complex.)
 - **No `HttpSmsRepository`** — the contract is typed and the fake covers every
   error path the real API would return. Building an HTTP client before the
   endpoint contract is stable would be premature.
@@ -92,18 +96,34 @@ test/
 
 Tested on:
 - Android (physical device, API 34)
-- Windows (desktop, 1920×1080)
+- Web (Chrome, Windows)
 
 The `LayoutBuilder` breakpoint at 600 px switches between mobile (single-column
 scroll) and desktop (two-column) layouts. On desktop the message list gets 60%
 of the horizontal space; on mobile everything stacks and scrolls natively.
-Cross-platform differences observed:
-- **Scrolling physics** — Android overscrolls with a glow; Windows shows a
+
+### What actually differed across platforms
+
+- **Scroll behavior differs by layout (deliberate).** At 360 px the entire
+  screen (`SingleChildScrollView`) scrolls as one page — the form, cost card,
+  and message history all move together. At 1400 px the left panel (form +
+  cost) stays fixed while only the message list scrolls independently. This
+  is the standard master-detail desktop pattern: the send form is always
+  accessible without scrolling back up.
+
+- **Window resize → message list gone (unfixed).** When resizing from 360px to
+  1400px, the `LayoutBuilder` swaps the entire widget subtree. The
+  `MessageList` is a `ConsumerStatefulWidget` holding `_allMessages` in local
+  state. The new instance mounts with an empty list, and `ref.listen` only
+  fires on *changes* — the cached `FutureProvider` value doesn't re-emit,
+  so `_allMessages` stays empty. A proper fix would move pagination state
+  into a `Notifier` so it survives layout swaps; this remains TODO.
+- **Scrolling physics** — Android overscrolls with a glow; desktop shows a
   scrollbar. Both work, but the feel differs.
 - **Text selection** — desktop Flutter supports `SelectionArea` natively;
   on mobile, long-press select works but is less discoverable.
-- **Window resize** — the layout responds immediately via `LayoutBuilder`;
-  no special handling needed.
+- **Font rendering** — identical across platforms (Material default).
+- **Text input** — works identically on mobile and desktop keyboards.
 
 ## Tests
 
@@ -111,9 +131,10 @@ Cross-platform differences observed:
 flutter test
 ```
 
-52 tests: 27 money (parsing, arithmetic, comparison, display, edge cases),
+58 tests: 27 money (parsing, arithmetic, comparison, display, edge cases),
 25 repository (all 4 methods × success + every exception path + pagination +
-tenant isolation + reset).
+tenant isolation + reset), 5 send-flow widget tests (validation, success,
+rate-limit 429, network error, loading state), 1 golden test.
 
 ## License
 
