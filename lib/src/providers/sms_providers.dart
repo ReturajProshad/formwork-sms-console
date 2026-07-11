@@ -7,6 +7,6 @@ final currentTenantProvider = Provider<Tenant>((ref) {
   return Tenant.defaultTenant;
 });
 
-final smsRepositoryProvider = Provider.family<SmsRepository, String>((ref, tenantId) {
+final smsRepositoryProvider = Provider.family.autoDispose<SmsRepository, String>((ref, tenantId) {
   return FakeSmsRepository(tenantId: tenantId);
 });

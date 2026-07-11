@@ -10,13 +10,16 @@ class Money implements Comparable<Money> {
     if (parts.length != 2) {
       throw FormatException('Invalid decimal format: $value');
     }
+    final negative = value.startsWith('-');
     final intPart = parts[0];
     final fracPart = parts[1].padRight(_scale, '0');
     if (fracPart.length > _scale) {
       throw FormatException('Too many decimal places: $value');
     }
-    final scaled = int.parse(intPart) * _scaleFactor + int.parse(fracPart);
-    return Money._(scaled);
+    var scaled = intPart.replaceFirst('-', '') + fracPart;
+    var amount = int.parse(scaled);
+    if (negative) amount = -amount;
+    return Money._(amount);
   }
 
   static Money zero() => const Money._(0);
@@ -44,27 +47,25 @@ class Money implements Comparable<Money> {
 
   @override
   String toString() {
-    final intPart = _scaledAmount ~/ _scaleFactor;
-    final fracPart = (_scaledAmount % _scaleFactor)
+    final negative = _scaledAmount < 0;
+    final absValue = negative ? -_scaledAmount : _scaledAmount;
+    final intPart = absValue ~/ _scaleFactor;
+    final fracPart = (absValue % _scaleFactor)
         .toString()
         .padLeft(_scale, '0');
-    return '$intPart.$fracPart';
+    return '${negative ? '-' : ''}$intPart.$fracPart';
   }
 
   String toDisplayString({String currencySymbol = '€'}) {
-    final intPart = _scaledAmount ~/ _scaleFactor;
-    final fracPart = (_scaledAmount % _scaleFactor)
+    final negative = _scaledAmount < 0;
+    final absValue = negative ? -_scaledAmount : _scaledAmount;
+    final intPart = absValue ~/ _scaleFactor;
+    final fracPart = (absValue % _scaleFactor)
         .toString()
         .padLeft(_scale, '0');
     final trimmed = fracPart.replaceAll(RegExp(r'0+$'), '');
     final displayFrac = trimmed.isEmpty ? '' : '.$trimmed';
-    return '$currencySymbol$intPart$displayFrac';
+    return '$currencySymbol${negative ? '-' : ''}$intPart$displayFrac';
   }
 
-  Map<String, dynamic> toJson() => {'cost': toString()};
-}
-
-extension MoneyJson on Map<String, dynamic> {
-  Money parseMoney(String key) =>
-      Money.fromDecimalString(this[key] as String);
 }

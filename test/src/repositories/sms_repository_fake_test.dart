@@ -27,6 +27,18 @@ void main() {
       expect(result.currency, 'EUR');
     });
 
+    test('multi-segment SMS uses exact Money math (no double)', () async {
+      final longBody = 'A' * 200;
+      final result = await repo.sendSms(
+        to: '+4915112345678',
+        body: longBody,
+        referenceId: 'multi-1',
+      );
+
+      expect(result.segmentCount, greaterThanOrEqualTo(2));
+      expect(result.cost, Money.fromDecimalString('0.0079') * result.segmentCount);
+    });
+
     test('throws RateLimitException when rate limited', () async {
       repo.simulateRateLimit = true;
       repo.retryAfterSeconds = 30;
@@ -68,6 +80,19 @@ void main() {
           referenceId: 'opt-4',
         ),
         throwsA(isA<NetworkException>()),
+      );
+    });
+
+    test('throws ValidationException for invalid phone number', () async {
+      repo.simulateInvalidPhone = true;
+
+      await expectLater(
+        repo.sendSms(to: 'invalid', body: 'Hi', referenceId: 'val-1'),
+        throwsA(isA<ValidationException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          'INVALID_PHONE_NUMBER',
+        )),
       );
     });
 

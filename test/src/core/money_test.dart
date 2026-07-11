@@ -129,6 +129,29 @@ void main() {
     });
   });
 
+  group('Money negative values', () {
+    test('parses "-5.5000" correctly', () {
+      final money = Money.fromDecimalString('-5.5000');
+      expect(money.toString(), '-5.5000');
+    });
+
+    test('parses "-0.0079" correctly', () {
+      final money = Money.fromDecimalString('-0.0079');
+      expect(money.toString(), '-0.0079');
+    });
+
+    test('negative money displays correctly', () {
+      final money = Money.fromDecimalString('-5.5000');
+      expect(money.toDisplayString(), '€-5.5');
+    });
+
+    test('negative + positive arithmetic', () {
+      final a = Money.fromDecimalString('-5.5000');
+      final b = Money.fromDecimalString('3.2500');
+      expect((a + b).toString(), '-2.2500');
+    });
+  });
+
   group('Money edge cases', () {
     test('large numbers', () {
       final money = Money.fromDecimalString('999999.9999');

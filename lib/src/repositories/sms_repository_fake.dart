@@ -16,6 +16,7 @@ class FakeSmsRepository implements SmsRepository {
 
   Duration delay = Duration.zero;
   double failureRate = 0.0;
+  bool simulateInvalidPhone = false;
   bool simulateRateLimit = false;
   int retryAfterSeconds = 5;
   bool simulateUpstreamFailure = false;
@@ -42,6 +43,9 @@ class FakeSmsRepository implements SmsRepository {
     if (simulateUpstreamFailure) {
       throw UpstreamFailureException();
     }
+    if (simulateInvalidPhone) {
+      throw ValidationException('INVALID_PHONE_NUMBER', 'must be E.164');
+    }
     if (_random.nextDouble() < failureRate) {
       throw NetworkException('Simulated failure');
     }
@@ -49,14 +53,14 @@ class FakeSmsRepository implements SmsRepository {
     _messageCounter++;
     final messageId = 'SM${_messageCounter.toString().padLeft(8, '0')}';
     final segmentCount = body.length > 160 ? (body.length / 153).ceil() : 1;
-    final costValue = (segmentCount * 0.0079).toStringAsFixed(4);
+    final cost = Money.fromDecimalString('0.0079') * segmentCount;
 
     final result = SendResult(
       messageId: messageId,
       provider: 'TWILIO',
       status: 'ACCEPTED',
       segmentCount: segmentCount,
-      cost: Money.fromDecimalString(costValue),
+      cost: cost,
       currency: 'EUR',
     );
 
@@ -65,7 +69,7 @@ class FakeSmsRepository implements SmsRepository {
       recipient: '${to.substring(0, 5)}****${to.substring(to.length - 2)}',
       status: 'ACCEPTED',
       segmentCount: segmentCount,
-      cost: Money.fromDecimalString(costValue),
+      cost: cost,
       sentAt: DateTime.now(),
     );
     _sentMessages.insert(0, message);
@@ -194,6 +198,7 @@ class FakeSmsRepository implements SmsRepository {
     _messageCounter = 0;
     delay = Duration.zero;
     failureRate = 0.0;
+    simulateInvalidPhone = false;
     simulateRateLimit = false;
     simulateUpstreamFailure = false;
     simulateNetworkError = false;

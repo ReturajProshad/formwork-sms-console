@@ -24,6 +24,15 @@ class UnauthorizedException implements Exception {
   String toString() => 'Unauthorized. Token may be expired.';
 }
 
+class ValidationException implements Exception {
+  final String errorCode;
+  final String message;
+  ValidationException(this.errorCode, this.message);
+
+  @override
+  String toString() => '$errorCode: $message';
+}
+
 class NetworkException implements Exception {
   final String message;
   NetworkException([this.message = 'Network error']);
