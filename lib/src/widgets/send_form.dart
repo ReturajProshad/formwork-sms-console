@@ -21,7 +21,7 @@ final _fields = [
       },
     ],
   ),
-  FieldMeta.text(
+  FieldMeta.textArea(
     key: 'body',
     label: 'Message',
     hint: 'Type your message...',
