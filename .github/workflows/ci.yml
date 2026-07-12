@@ -21,4 +21,4 @@ jobs:
 
       - run: flutter analyze lib/src/ lib/main.dart
 
-      - run: flutter test
+      - run: flutter test --exclude-tags=golden

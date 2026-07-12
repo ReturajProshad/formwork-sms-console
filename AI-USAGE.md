@@ -84,6 +84,13 @@ messagesProvider)` call in `SendForm` after a successful send. If a user
   same root cause as the resize-state-loss bug I already documented in the
   README (pagination state living in local widget state instead of a
   `Notifier`), just a second symptom I hadn't traced through until now.
+- **The golden test fails in CI.** The AI wrote a golden test with
+  `matchesGoldenFile` but didn't account for platform-specific rendering.
+  The reference image was generated on Windows (my dev machine); CI runs on
+  Ubuntu Linux where font rasterization differs, so the pixel comparison
+  fails. I fixed it by tagging the test `@Tags(['golden'])` and running
+  `flutter test --exclude-tags=golden` in CI. The golden test still works
+  locally for visual regression checks.
 
 ## What I wrote myself
 

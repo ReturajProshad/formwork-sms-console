@@ -136,6 +136,11 @@ flutter test
 tenant isolation + reset), 5 send-flow widget tests (validation, success,
 rate-limit 429, network error, loading state), 1 golden test.
 
+CI runs `flutter test --exclude-tags=golden` (57 tests) because golden
+reference images are platform-specific — the reference is generated on
+Windows, CI runs on Ubuntu. The golden test is tagged `@Tags(['golden'])`
+and can be run locally with `flutter test --tags=golden`.
+
 ## License
 
 MIT
