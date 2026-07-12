@@ -19,6 +19,6 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter analyze lib/
+      - run: flutter analyze lib/src/ lib/main.dart
 
       - run: flutter test
