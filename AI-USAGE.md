@@ -91,6 +91,12 @@ messagesProvider)` call in `SendForm` after a successful send. If a user
   fails. I fixed it by tagging the test `@Tags(['golden'])` and running
   `flutter test --exclude-tags=golden` in CI. The golden test still works
   locally for visual regression checks.
+- **The `bulkSend` test is flaky in CI.** The fake repository uses
+  `Random()` (seedless) to fail 30% of bulk messages randomly. On CI the
+  seed happened to produce 0 failures, so the assertion
+  `greaterThan(0)` for FAILED items failed. I fixed it by making `_random`
+  injectable via the constructor and passing `Random(42)` in tests —
+  deterministic, reproducible, no flakiness.
 
 ## What I wrote myself
 

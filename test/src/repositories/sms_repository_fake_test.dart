@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:formwork_sms_console/src/core/money.dart';
 import 'package:formwork_sms_console/src/models/bulk_send_request.dart';
@@ -8,7 +10,7 @@ void main() {
   late FakeSmsRepository repo;
 
   setUp(() {
-    repo = FakeSmsRepository();
+    repo = FakeSmsRepository(random: Random(42));
   });
 
   group('sendSms', () {
